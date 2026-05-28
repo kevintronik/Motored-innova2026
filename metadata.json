@@ -1,0 +1,6 @@
+{
+  "name": "Motored El Salvador",
+  "description": "E-commerce moderno de repuestos y motores en El Salvador, con un Agente Recomendador y Vendedor de mostrador activo impulsado por IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
