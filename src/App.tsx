@@ -48,6 +48,8 @@ export default function App() {
 
   // UI state for filters or categories
   const [activeCategory, setActiveCategory] = useState<string>('Todos');
+  const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
+  const [frenosExpanded, setFrenosExpanded] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   
   // Custom logo state to support automated recovery and fallback switching
@@ -412,71 +414,156 @@ export default function App() {
     }
   };
 
-  const categories = ['Todos', 'Frenos', 'Aceites', 'Suspensión', 'Luces', 'Filtros'];
+  const activeCategoriesList = [
+    'BALEROS Y RETENEDORES',
+    'BATERÍAS',
+    'CAJAS',
+    'EJES',
+    'EXTERIORES',
+    'FRENOS',
+    'HIDRÁULICO',
+    'LLANTAS',
+    'LUBRICANTES',
+    'MOTORES',
+    'PERIFÉRICOS DE MOTOR',
+    'REPUESTOS LIVIANOS',
+    'SERVICIOS',
+    'SUSPENSIÓN'
+  ];
+
+  const subcategoriesFrenos = [
+    'Compresores',
+    'Compresores liviano',
+    'Compresores MB',
+    'Fitinería',
+    'Freno ABS liviano',
+    'Fricción',
+    'Accesorios ABS',
+    'Accesorios ABS liviano',
+    'Fricción liviano',
+    'Fricción MB',
+    'Manguera de frenos'
+  ];
 
   const filteredProducts = PRODUCTS_DATABASE.filter(prod => {
-    const matchesCategory = activeCategory === 'Todos' || prod.category === activeCategory;
-    const matchesSearch = prod.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    // Search query matching
+    const matchesSearch = searchQuery === '' || 
+                          prod.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           prod.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           prod.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           prod.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    
+    if (!matchesSearch) return false;
+
+    // Category matching 
+    if (activeCategory === 'Todos') return true;
+
+    if (activeCategory === 'PROMOCIONES') {
+      return true; // We show all products representing the initial selection
+    }
+
+    if (activeCategory === 'PROMOCIONES ESPECIALES') {
+      return prod.brand === 'Brembo' || prod.price > 40;
+    }
+
+    if (activeCategory === 'FRENOS') {
+      if (activeSubcategory) {
+        if (activeSubcategory === 'Freno ABS liviano' || activeSubcategory === 'Accesorios ABS liviano') {
+          return prod.category === 'Frenos' || prod.brand === 'Brembo';
+        }
+        return prod.category === 'Frenos';
+      }
+      return prod.category === 'Frenos';
+    }
+
+    if (activeCategory === 'LUBRICANTES') {
+      return prod.category === 'Aceites';
+    }
+
+    if (activeCategory === 'SUSPENSIÓN') {
+      return prod.category === 'Suspensión';
+    }
+
+    if (activeCategory === 'BATERÍAS') {
+      return prod.sku.includes('PRES') || prod.category === 'Aceites';
+    }
+
+    // Default tag fallbacks
+    const catLower = activeCategory.toLowerCase();
+    return prod.category.toLowerCase().includes(catLower) || 
+           prod.name.toLowerCase().includes(catLower) ||
+           prod.brand.toLowerCase().includes(catLower);
   });
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#1A1A1A] font-sans flex flex-col selection:bg-[#E30613] selection:text-white">
       
-      {/* HEADER SECTION - Solid Dark Corporate Branding */}
-      <header className="sticky top-0 z-40 bg-[#1A1A1A] text-white shadow-lg" id="main_header">
+      {/* HEADER SECTION - Solid White Clean Premium Corporate Header */}
+      <header className="sticky top-0 z-40 bg-white border-b border-zinc-200 shadow-sm" id="main_header">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between h-20">
           
-          {/* Logo */}
-          <div className="flex items-center" id="header_logo">
-            <div className="bg-white px-4 py-2 rounded-xl border border-zinc-700/50 flex items-center justify-center h-16 bg-opacity-95 shadow-md">
-              <img 
-                src="https://www.transportespesadossa.com/Imagenes/WsLogo.png" 
-                alt="Transportes Pesados S.A." 
-                className="h-12 w-auto object-contain max-w-[260px] transition duration-200"
-                referrerPolicy="no-referrer"
-              />
+          {/* Logo Brand matching the image exactly */}
+          <div className="flex items-center gap-2" id="header_logo" onClick={() => { setActiveCategory('Todos'); setActiveSubcategory(null); }}>
+            <div className="bg-[#E30613] text-white px-4 py-1.5 font-display font-black text-xl italic tracking-tighter flex items-center justify-center rounded cursor-pointer transition uppercase select-none">
+              MOTORED
+            </div>
+            <div className="bg-[#1A1A1A] text-white w-8 h-8 rounded flex items-center justify-center font-bold text-sm shadow-sm select-none">
+              f
             </div>
           </div>
 
-          {/* Quick Stats banner for high conversion */}
-          <div className="hidden md:flex items-center gap-6 text-xs text-zinc-400 font-mono">
-            <div className="flex items-center gap-1.5 bg-zinc-800/40 rounded-full px-3 py-1 border border-zinc-800">
-              <Truck className="w-3.5 h-3.5 text-[#E30613]" />
-              <span className="text-zinc-300">Envíos Rápidos en 14 Departamentos</span>
-            </div>
-          </div>
+          {/* Centered Navigation Menu */}
+          <nav className="hidden md:flex items-center gap-8 text-[11px] font-black uppercase tracking-wider text-zinc-900 font-sans">
+            <button 
+              onClick={() => { setActiveCategory('Todos'); setActiveSubcategory(null); }}
+              className={`hover:text-[#E30613] transition ${activeCategory === 'Todos' ? 'text-[#E30613] font-black' : 'text-zinc-900'}`}
+            >
+              Productos
+            </button>
+            <button onClick={() => setChatOpen(true)} className="hover:text-[#E30613] transition text-zinc-900">
+              Historial
+            </button>
+            <button onClick={() => setChatOpen(true)} className="hover:text-[#E30613] transition text-zinc-900">
+              Mis Datos
+            </button>
+            <button onClick={() => setChatOpen(true)} className="hover:text-[#E30613] transition text-zinc-900">
+              Est. Cuenta
+            </button>
+          </nav>
 
-          {/* Cart triggers */}
-          <div className="flex items-center gap-4">
+          {/* Header Right hand actions */}
+          <div className="flex items-center gap-5">
+            {/* Atención al cliente */}
+            <div className="hidden lg:flex items-center gap-2 text-zinc-500 hover:text-zinc-900 transition text-xs font-semibold cursor-pointer">
+              <span className="text-sm">💬</span>
+              <span>ATENCIÓN AL CLIENTE</span>
+            </div>
+
+            {/* Cart trigger button */}
+            <button 
+              onClick={() => setCartOpen(true)}
+              className="relative flex items-center gap-1.5 text-zinc-900 hover:text-[#E30613] transition font-sans text-xs font-bold uppercase"
+              id="cart_trigger_btn"
+            >
+              <div className="relative">
+                <ShoppingCart className="w-5 h-5 text-zinc-900" />
+                <span className="absolute -top-1.5 -right-1.5 bg-[#E30613] text-white font-mono font-black text-[9px] w-4.5 h-4.5 rounded-full flex items-center justify-center shadow-sm" id="cart_count_badge">
+                  {cart.reduce((a, b) => a + b.quantity, 0)}
+                </span>
+              </div>
+              <span className="hidden sm:inline">CARRITO</span>
+            </button>
+
+            {/* Iniciar sesión Button */}
             <button 
               onClick={() => {
                 setChatOpen(true);
-                setHasNewChatAlert(false);
+                handleSendMessage(undefined, "¡Me gustaría iniciar sesión en mi cuenta de Motored!");
               }}
-              className="relative p-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 transition duration-200 border border-zinc-700 text-zinc-300 hover:text-white"
-              title="Hablar con el Asesor Motored IA"
-              id="chat_trigger_btn"
+              className="bg-[#2E6BFF] hover:bg-[#1C51D4] active:scale-95 transition text-white px-3.5 py-1.5 rounded-md font-sans font-black text-[10px] uppercase tracking-wider flex items-center gap-1.5 shadow-sm"
             >
-              <MessageSquare className="w-5 h-5" />
-              {hasNewChatAlert && (
-                <span className="absolute top-0 right-0 w-3 h-3 bg-[#E30613] rounded-full animate-ping" />
-              )}
-            </button>
-
-            <button 
-              onClick={() => setCartOpen(true)}
-              className="flex items-center gap-2 bg-[#E30613] hover:bg-red-700 active:scale-95 transition px-4 py-2 rounded-lg font-display font-black uppercase text-xs text-white shadow-md shadow-[#E30613]/25"
-              id="cart_trigger_btn"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span className="hidden sm:inline">Mostrador</span>
-              <span className="bg-white text-zinc-950 font-black text-xs px-1.5 py-0.5 rounded ml-1" id="cart_count_badge">
-                {cart.reduce((a, b) => a + b.quantity, 0)}
-              </span>
+              <span className="text-xs">👤</span>
+              Iniciar Sesión
             </button>
           </div>
 
@@ -485,59 +572,46 @@ export default function App() {
 
       <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6" id="main_container">
         
-        {/* HERO BANNER & VEHICLE TUNING FORM (PSYCHOLOGICAL ANCHOR FOR CERTIFIED COMPATIBILITY) */}
-        <section className="bg-[#1A1A1A] border border-zinc-800 rounded-2xl p-6 md:p-8 overflow-hidden relative shadow-lg" id="compatibility_hero">
-          {/* Background graphics */}
-          <div className="absolute top-0 right-0 w-80 h-80 bg-[#E30613]/10 rounded-full blur-3xl -z-10" />
+        {/* HERO BANNER SECTION - REDESIGNED EXACTLY LIKE THE IMAGE */}
+        <section 
+          className="relative bg-zinc-950 rounded-2xl p-8 md:p-12 overflow-hidden shadow-lg border border-zinc-200" 
+          id="compatibility_hero"
+        >
+          {/* Professional garage workshop background */}
+          <div className="absolute inset-x-0 inset-y-0 opacity-40 bg-zinc-900 bg-cover bg-center mix-blend-overlay pointer-events-none" style={{ backgroundImage: `url('/src/assets/images/motored_hero_banner_1780084257248.png')` }} />
+          
+          {/* Warm Dark Red Overlay match */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#B5050F]/90 via-[#E30613]/80 to-zinc-950/70 z-0 pointer-events-none" />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          {/* Facebook and Motored Ribbons inside the banner */}
+          <div className="absolute top-6 left-6 bg-black/40 px-3 py-1 rounded backdrop-blur-md flex items-center gap-1.5 text-white z-10 border border-white/10 select-none">
+            <span className="font-display font-black text-[10px] uppercase tracking-wide">MOTORED</span>
+            <div className="bg-white/15 w-4 h-4 rounded text-[9px] flex items-center justify-center font-bold font-mono">f</div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
             
-            <div className="lg:col-span-7 space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-850 text-[10px] font-black font-mono text-[#E30613] tracking-widest border border-zinc-800">
-                <Car className="w-3.5 h-3.5" />
-                <span>FILTRO DE REPUESTOS PESADOS</span>
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-black italic tracking-tighter uppercase text-white leading-tight">
-                ¿NECESITAS AYUDA PARA <span className="text-[#E30613]">BUSCAR TU REPUESTO?</span>
+            <div className="lg:col-span-8 space-y-4 pt-4">
+              <h1 className="font-display text-3xl sm:text-5.5xl font-black italic tracking-tighter uppercase text-white leading-none">
+                TALLER DE SERVICIOS<br />
+                <span className="text-white text-4xl sm:text-7xl drop-shadow-md">MOTORED</span>
               </h1>
-              <p className="text-zinc-400 text-xs sm:text-sm max-w-xl leading-relaxed">
-                Buscar y comprar nunca fue tan sencillo. Nuestro Asesor Motored te ayudará con la búsqueda de tu repuesto.
+              <p className="text-zinc-100 text-sm sm:text-base max-w-xl font-sans tracking-wide leading-relaxed font-light">
+                Deja tus pesados en la mano de los expertos
               </p>
-
-              {/* Salvadoran presets section */}
-              <div className="space-y-2 pt-2">
-                <span className="block text-[10px] uppercase tracking-widest text-[#E30613] font-black italic">
-                  Selecciona uno de los camiones o buses más comunes en El Salvador:
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {SALVADORAN_CARS_PRESETS.map((car, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => selectQuickVehicle(car)}
-                      className={`text-xs px-3 py-1.5 rounded-lg border font-bold uppercase transition active:scale-95 duration-150 flex items-center gap-1.5 ${
-                        selectedVehicle?.model.toLowerCase() === car.model.toLowerCase()
-                          ? 'bg-[#E30613] border-none text-white font-black'
-                          : 'bg-zinc-800/80 border-zinc-700 text-zinc-300 hover:bg-zinc-750 hover:text-white'
-                      }`}
-                    >
-                      <Car className="w-3 h-3" />
-                      <span>{car.brand} {car.model}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
 
-            <div className="lg:col-span-5 bg-zinc-950/80 border border-zinc-800/60 p-5 rounded-2xl shadow-inner" id="vehicle_filter_box">
-              <div className="flex items-center justify-between mb-3 pb-2 border-b border-zinc-800">
-                <span className="font-display font-black uppercase text-xs text-zinc-300 flex items-center gap-1.5 tracking-wider">
-                  <Filter className="w-4 h-4 text-[#E30613]" />
-                  BUSCA EL REPUESTO PARA TU CAMIÓN
+            {/* Premium Interactive Compatibility Selector integration on Right of Hero */}
+            <div className="lg:col-span-4 bg-white/95 backdrop-blur-md p-5 rounded-xl border border-zinc-200 text-[#1A1A1A] shadow-lg" id="vehicle_filter_box">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-zinc-200">
+                <span className="font-display font-black uppercase text-xs text-zinc-900 flex items-center gap-1.5 tracking-wider">
+                  <Filter className="w-3.5 h-3.5 text-[#E30613]" />
+                  COMPATIBILIDAD DE PIEZAS
                 </span>
                 {selectedVehicle && (
                   <button 
                     onClick={resetVehicleFilter}
-                    className="text-[10px] text-zinc-500 hover:text-[#E30613] transition font-mono uppercase font-bold"
+                    className="text-[9.5px] text-[#E30613] hover:underline transition font-mono font-bold"
                   >
                     [Reajustar]
                   </button>
@@ -545,331 +619,695 @@ export default function App() {
               </div>
 
               {selectedVehicle ? (
-                <div className="bg-zinc-900 border border-green-900/30 p-4 rounded-xl text-center space-y-3">
-                  <div className="inline-flex py-1 px-3 bg-green-500/10 border border-green-500/20 rounded-full text-green-500 text-xs font-mono font-medium items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5" />
+                <div className="bg-zinc-50 border border-green-200 p-3 rounded-lg text-center space-y-2">
+                  <div className="inline-flex py-0.5 px-2 bg-emerald-500/10 border border-emerald-500/20 rounded-full text-emerald-600 text-[9.5px] font-mono font-bold items-center gap-1">
+                    <Check className="w-3 h-3 animate-pulse" />
                     Filtro Activo Certificado
                   </div>
-                  <h3 className="text-white font-display text-base font-black uppercase tracking-tight">
+                  <h3 className="text-zinc-900 font-display text-sm font-black uppercase tracking-tight">
                     {selectedVehicle.brand} {selectedVehicle.model} ({selectedVehicle.year})
                   </h3>
-                  <p className="text-zinc-400 font-mono text-xs">{selectedVehicle.engine}</p>
-                  
-                  <div className="text-[10px] text-zinc-500 font-mono">
-                    Todas las piezas de abajo te mostrarán compatibilidad en línea.
-                  </div>
+                  <p className="text-zinc-500 font-mono text-[10px]">{selectedVehicle.engine}</p>
                   <button
                     onClick={resetVehicleFilter}
-                    className="w-full text-xs py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:border-[#E30613] hover:text-[#E30613] hover:bg-zinc-800/50 transition duration-150 font-bold uppercase"
+                    className="w-full text-[10px] py-1.5 rounded-md border border-zinc-200 bg-white hover:text-[#E30613] hover:bg-zinc-50 transition duration-150 font-bold uppercase"
                   >
-                    Cambiar máquina por otra
+                    Cambiar vehículo
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleCustomVehicleSubmit} className="space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[9px] uppercase font-mono text-zinc-500 mb-1 font-bold">Marca *</label>
-                      <input 
-                        type="text" 
-                        placeholder="Ej. Kenworth, Freightliner" 
-                        required
-                        value={brandInput}
-                        onChange={(e) => setBrandInput(e.target.value)}
-                        className="w-full bg-zinc-900/80 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#E30613] transition font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[9px] uppercase font-mono text-zinc-500 mb-1 font-bold">Modelo *</label>
-                      <input 
-                        type="text" 
-                        placeholder="Ej. T680, Cascadia" 
-                        required
-                        value={modelInput}
-                        onChange={(e) => setModelInput(e.target.value)}
-                        className="w-full bg-zinc-900/80 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#E30613] transition font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[9px] uppercase font-mono text-zinc-500 mb-1 font-bold">Año</label>
-                      <select 
-                        value={yearInput}
-                        onChange={(e) => setYearInput(e.target.value)}
-                        className="w-full bg-zinc-900/80 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#E30613] transition font-mono"
+                <div className="space-y-3">
+                  <p className="text-[10px] text-zinc-500 leading-normal">
+                    Filtre instantáneamente las piezas compatibles con los modelos más comunes de El Salvador:
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SALVADORAN_CARS_PRESETS.map((car, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => selectQuickVehicle(car)}
+                        className={`text-[10px] py-1.5 px-2 rounded-md border font-black uppercase transition active:scale-95 duration-150 truncate ${
+                          selectedVehicle?.model.toLowerCase() === car.model.toLowerCase()
+                            ? 'bg-[#E30613] border-none text-white'
+                            : 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900'
+                        }`}
                       >
-                        {Array.from({ length: 17 }, (_, i) => String(2026 - i)).map(y => (
-                          <option key={y} value={y}>{y}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[9px] uppercase font-mono text-zinc-500 mb-1 font-bold">Especificación Motor</label>
-                      <input 
-                        type="text" 
-                        placeholder="Ej. 2.5 Turbo D, 1.8L" 
-                        value={engineInput}
-                        onChange={(e) => setEngineInput(e.target.value)}
-                        className="w-full bg-zinc-900/80 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#E30613] transition font-mono"
-                      />
-                    </div>
+                        {car.brand} {car.model}
+                      </button>
+                    ))}
                   </div>
-
-                  <button
-                    type="submit"
-                    className="w-full mt-2 bg-[#E30613] hover:bg-red-700 transition font-display text-xs font-black py-2.5 text-white rounded-lg uppercase tracking-wider shadow-md shadow-[#E30613]/10"
+                  <button 
+                    onClick={() => setCustomFilterOpen(true)}
+                    className="w-full text-center text-[9px] uppercase tracking-widest font-mono text-zinc-500 hover:text-[#E30613] font-bold"
                   >
-                    Activar Filtro Personalizado
+                    + Configurar otra máquina
                   </button>
-                </form>
+                </div>
               )}
             </div>
 
           </div>
         </section>
 
-        {/* CATEGORIES NAVIGATION BAR & DYNAMIC SEARCH */}
-        <section className="space-y-4" id="catalog_filters_block">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            
-            {/* Horizontal scroll for categories */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-              {categories.map(cat => {
-                const isActive = activeCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => setActiveCategory(cat)}
-                    className={`px-4 py-2 text-xs font-bold uppercase rounded-full whitespace-nowrap transition-all duration-150 active:scale-95 shadow-sm border ${
-                      isActive
-                        ? 'bg-[#E30613] border-[#E30613] text-white font-black'
-                        : 'bg-white border-zinc-200 text-[#1A1A1A] hover:bg-zinc-50'
-                    }`}
-                  >
-                    {cat}
-                    <span className={`text-[9px] ml-1.5 px-1.5 py-0.2 rounded-full font-bold ${
-                      isActive ? 'bg-black/20 text-white' : 'bg-zinc-100 text-zinc-500'
-                    }`}>
-                      {cat === 'Todos' 
-                        ? PRODUCTS_DATABASE.length 
-                        : PRODUCTS_DATABASE.filter(p => p.category === cat).length
-                      }
-                    </span>
-                  </button>
-                );
-              })}
+        {/* STEP-BY-STEP FLOW GUIDE - EXACTLY LIKE IN THE IMAGE */}
+        <section className="bg-zinc-100 border border-zinc-200 rounded-xl p-4 shadow-sm" id="roadmap_stepper">
+          <div className="grid grid-cols-5 divide-x divide-zinc-200 text-center gap-1 font-sans">
+            <div className="px-2 space-y-1">
+              <span className="block text-[11px] font-mono font-black text-zinc-400">01</span>
+              <p className="text-[9px] text-zinc-700 leading-snug font-medium uppercase">Cree su cuenta o inicie sesión</p>
             </div>
-
-            {/* Search Input */}
-            <div className="relative w-full md:w-80">
-              <input
-                type="text"
-                placeholder="Busca por repuesto, código, marca..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border border-zinc-200 text-zinc-900 rounded-full px-4 py-2 pl-10 text-xs focus:outline-none focus:border-[#E30613] focus:ring-1 focus:ring-[#E30613] transition shadow-sm"
-              />
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-              {searchQuery && (
-                <button 
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+            <div className="px-2 space-y-1">
+              <span className="block text-[11px] font-mono font-black text-zinc-400">02</span>
+              <p className="text-[9px] text-zinc-700 leading-snug font-medium uppercase">Seleccione los productos que necesita</p>
             </div>
-
+            <div className="px-2 space-y-1">
+              <span className="block text-[11px] font-mono font-black text-zinc-400">03</span>
+              <p className="text-[9px] text-zinc-700 leading-snug font-medium uppercase">Agréguelos al carrito y confirme pedido</p>
+            </div>
+            <div className="px-2 space-y-1">
+              <span className="block text-[11px] font-mono font-black text-zinc-400">04</span>
+              <p className="text-[9px] text-zinc-700 leading-snug font-medium uppercase">Indique su dirección y forma de pago</p>
+            </div>
+            <div className="px-2 space-y-1">
+              <span className="block text-[11px] font-mono font-black text-zinc-400">05</span>
+              <p className="text-[9px] text-zinc-700 leading-snug font-medium uppercase font-bold text-zinc-900">Reciba en puerta y pague contra entrega</p>
+            </div>
           </div>
         </section>
 
-        {/* PRIMARY BENTO GRID COMPONENT */}
-        <section id="catalog_grid">
-          {filteredProducts.length === 0 ? (
-            <div className="bg-white border border-zinc-100 rounded-2xl p-12 text-center text-zinc-500 space-y-4 shadow-sm">
-              <div className="w-12 h-12 rounded-full border border-zinc-200 bg-amber-50 flex items-center justify-center mx-auto text-amber-500">
-                <AlertCircle className="w-6 h-6" />
-              </div>
-              <h3 className="font-display font-black uppercase text-zinc-900 text-lg">No encontramos productos en mostrador</h3>
-              <p className="max-w-md mx-auto text-xs text-zinc-500">
-                Tranquilo jefe, el Asesor Motored te puede cotizar o buscar el repuesto exacto que precisas en las distribuidoras centrales de San Salvador. Escríbele directo en el mostrador.
-              </p>
-              <button 
-                onClick={() => {
-                  setChatOpen(true);
-                  handleSendMessage(undefined, "¿Tiene repuestos bajo cotización directa que no salgan en la lista?");
-                }}
-                className="inline-flex items-center gap-1.5 bg-zinc-100 hover:bg-[#E30613] hover:text-white border border-zinc-200 text-zinc-800 transition px-4 py-2 rounded-lg text-xs font-bold uppercase font-mono shadow-sm"
+        {/* FEATURED CAROUSEL/SLIDER (PROMOCIONES SUPERIORES) - INSPIRED BY THE UPPER IMAGE RIBBON */}
+        <section className="space-y-3" id="upper_featured_sliders">
+          <div className="flex items-center justify-between border-b border-zinc-200 pb-1">
+            <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#E30613] font-mono flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 animate-pulse text-[#E30613]" />
+              Super Ofertas Especiales de Importación Directa
+            </span>
+            <span className="text-[9px] text-zinc-400 font-bold font-mono">Descuentos Activos S.V.</span>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {PRODUCTS_DATABASE.slice(0, 4).map(prod => (
+              <div 
+                key={`featured_${prod.id}`}
+                onClick={() => handleAddToCart(prod)}
+                className="bg-white border border-zinc-250 hover:border-zinc-300 rounded-xl p-3 flex items-center gap-3 shadow-sm hover:shadow-md transition duration-200 cursor-pointer relative overflow-hidden group"
               >
-                Conectar Mostrador Especial con Asesor Motored
-                <ArrowRight className="w-3.5 h-3.5" />
+                {/* Sale tag */}
+                <div className="absolute top-0 left-0 bg-[#E30613] text-white text-[7.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-br-lg">
+                  PRECIO PROMO
+                </div>
+
+                {/* Left Mini-Icon */}
+                <div className="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center flex-shrink-0">
+                  <ProductIcon type={prod.image} className="w-5 h-5 text-[#E30613] group-hover:scale-110 transition duration-150" />
+                </div>
+
+                {/* Text details */}
+                <div className="min-w-0 flex-grow">
+                  <span className="block text-[8px] font-black uppercase font-mono tracking-widest text-[#E30613] leading-none mb-0.5 truncate">
+                    FILTRO DE ACEITE
+                  </span>
+                  <h4 className="text-zinc-950 font-sans font-bold text-[10.5px] leading-tight truncate uppercase">
+                    {prod.name}
+                  </h4>
+                  <div className="flex items-center gap-2 mt-0.5 font-mono">
+                    <span className="text-zinc-400 text-[8.5px] line-through font-medium">${(prod.price * 1.2).toFixed(2)}</span>
+                    <span className="text-[#E30613] text-[10.5px] font-black">${prod.price.toFixed(2)}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* TIENDA TITLE COMPONENT WITH SLEEK SEARCH BAR NEXT TO IT */}
+        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200 pb-3 mt-4" id="tienda_header_row">
+          <div className="flex items-center gap-3">
+            <h2 className="font-display font-black text-2xl tracking-tighter uppercase text-zinc-900 select-none">
+              TIENDA
+            </h2>
+            <div className="h-4 w-[1px] bg-zinc-300 hidden sm:block" />
+            <span className="text-zinc-500 font-mono text-[10px] hidden sm:inline uppercase font-bold tracking-widest">
+              MOSTRADOR MOTORED ONLINE
+            </span>
+          </div>
+
+          {/* Redesigned Search input matching the exact circular button in the image */}
+          <div className="relative w-full sm:w-96 flex items-center">
+            <input
+              type="text"
+              placeholder="Buscar repuestos..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-white border border-zinc-300 text-zinc-900 rounded-full py-2 px-4 pr-12 text-xs focus:outline-none focus:ring-1 focus:ring-[#E30613] focus:border-[#E30613] transition font-sans placeholder-zinc-400"
+            />
+            <button
+              onClick={() => setSearchQuery(searchQuery)}
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#E30613] hover:bg-red-700 text-white flex items-center justify-center shadow-sm select-none"
+            >
+              <Search className="w-3.5 h-3.5" strokeWidth={3} />
+            </button>
+            {searchQuery && (
+              <button 
+                onClick={() => setSearchQuery('')}
+                className="absolute right-11 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* PRIMARY SPLIT LAYOUT SHEET (CATEGORÍAS SIDEBAR + PRODUCT GRID COLUMN) */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" id="primary_shop_view">
+          
+          {/* LEFT COLUMN - ACCORDION CATEGORÍAS SIDEBAR REDESIGNED */}
+          <div className="lg:col-span-3 space-y-4" id="categories_sidebar">
+            
+            {/* Base menu structure heading label */}
+            <span className="block text-[12px] font-black uppercase text-zinc-900 tracking-wider font-sans border-b border-zinc-200 pb-1.5 select-none">
+              CATEGORÍAS
+            </span>
+
+            {/* Special Promo Active pills at top of list */}
+            <div className="space-y-1.5">
+              <button
+                onClick={() => { setActiveCategory('PROMOCIONES'); setActiveSubcategory(null); }}
+                className={`w-full flex items-center gap-2 px-3 py-2.5 rounded text-xs font-black uppercase tracking-wide transition ${
+                  activeCategory === 'PROMOCIONES'
+                    ? 'bg-zinc-600 text-white shadow-sm'
+                    : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800'
+                }`}
+              >
+                <span className="text-xs">🏷</span>
+                PROMOCIONES
+              </button>
+
+              <button
+                onClick={() => { setActiveCategory('PROMOCIONES ESPECIALES'); setActiveSubcategory(null); }}
+                className={`w-full flex items-center gap-2 px-3 py-2.5 rounded text-xs font-black uppercase tracking-wide transition ${
+                  activeCategory === 'PROMOCIONES ESPECIALES'
+                    ? 'bg-[#E30613] text-white shadow-sm'
+                    : 'bg-[#FDE7E8] text-[#E30613] hover:bg-red-100'
+                }`}
+              >
+                <span className="text-xs">🌟</span>
+                PROMOCIONES ESPECIALES
               </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <AnimatePresence mode="popLayout">
-                {filteredProducts.map(prod => {
-                  
-                  // Check Compatibility logic for UI feedback
-                  let compatibilityStatus: 'none' | 'compatible' | 'incompatible' = 'none';
-                  if (selectedVehicle) {
-                    const vehicleNameComp = `${selectedVehicle.brand} ${selectedVehicle.model}`;
-                    const isCompatible = prod.compatibility.some(c => c.toLowerCase() === vehicleNameComp.toLowerCase());
-                    compatibilityStatus = isCompatible ? 'compatible' : 'incompatible';
-                  }
 
-                  const isInCart = cart.some(item => item.product.id === prod.id);
+            {/* Structured interactive list of accordions category values */}
+            <div className="border border-zinc-200 rounded divide-y divide-zinc-200 bg-white shadow-sm font-sans">
+              
+              {activeCategoriesList.map(item => {
+                const isSelected = activeCategory === item;
+                const isFrenos = item === 'FRENOS';
 
-                  return (
-                    <motion.div
-                      layout
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      key={prod.id}
-                      className="bg-white border border-zinc-100 hover:border-zinc-200 hover:shadow-md rounded-2xl transition-all duration-200 overflow-hidden shadow-sm group flex flex-col justify-between text-[#1A1A1A]"
-                      id={`prod_card_${prod.id}`}
+                return (
+                  <div key={item} className="flex flex-col">
+                    <button
+                      onClick={() => {
+                        if (isFrenos) {
+                          setActiveCategory('FRENOS');
+                          setFrenosExpanded(!frenosExpanded);
+                        } else {
+                          setActiveCategory(item);
+                          setActiveSubcategory(null);
+                        }
+                      }}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 text-left text-[11px] uppercase transition font-bold tracking-wide ${
+                        isSelected 
+                          ? 'bg-zinc-150 text-zinc-900 font-extrabold' 
+                          : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950'
+                      }`}
                     >
+                      <span className="truncate">{item}</span>
                       
-                      {/* Product Card Upper Container */}
-                      <div className="p-5 space-y-3 flex-grow">
-                        
-                        {/* Categories & Brand nodes */}
-                        <div className="flex items-center justify-between">
-                          <span className="text-[9px] uppercase font-mono font-black tracking-widest text-[#E30613] bg-[#FDE7E8] px-2.5 py-0.5 rounded-full">
-                            {prod.category}
-                          </span>
-                          <span className="text-xs font-mono font-bold text-zinc-400">
-                            {prod.brand}
-                          </span>
-                        </div>
+                      {isFrenos ? (
+                        <ChevronDown className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${frenosExpanded ? 'rotate-180' : ''}`} />
+                      ) : (
+                        <span className="text-[10px] text-zinc-350 select-none">▶</span>
+                      )}
+                    </button>
 
-                        {/* Layout containing graphics container next to technical information */}
-                        <div className="flex gap-4">
-                          
-                          {/* Visual representations generated by React renderer */}
-                          <div className="w-16 h-16 rounded-xl bg-zinc-50 flex-shrink-0 flex items-center justify-center border border-zinc-100 group-hover:bg-zinc-100 transition duration-150 relative shadow-inner">
-                            <ProductIcon type={prod.image} className="w-9 h-9 text-[#E30613]" />
-                          </div>
-
-                          <div className="space-y-1">
-                            <h3 className="font-display font-bold text-[#1A1A1A] text-sm group-hover:text-[#E30613] transition duration-150 leading-snug">
-                              {prod.name}
-                            </h3>
-                            <span className="block text-[9px] font-mono text-zinc-400 uppercase font-semibold">
-                              SKU: {prod.sku}
-                            </span>
-                          </div>
-
-                        </div>
-
-                        {/* Small descriptions snippet */}
-                        <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
-                          {prod.description}
-                        </p>
-
-                      </div>
-
-                      {/* Lower container containing prices and CTA actions */}
-                      <div className="px-5 pb-5 space-y-3 mt-auto">
-                        
-                        {/* Live Compatibility UI engine feedback */}
-                        <div className="pt-2 border-t border-zinc-100">
-                          {compatibilityStatus === 'compatible' && (
-                            <div className="flex items-center gap-1.5 text-[10px] text-emerald-600 font-bold font-mono py-1 px-2.5 bg-emerald-50 rounded-lg border border-emerald-100">
-                              <Check className="w-3.5 h-3.5" />
-                              <span>✓ Certified compatible con tu {selectedVehicle?.model}</span>
-                            </div>
-                          )}
-                          {compatibilityStatus === 'incompatible' && (
-                            <div className="flex items-center gap-1.5 text-[10px] text-amber-600 font-bold font-mono py-1 px-2.5 bg-amber-50 rounded-lg border border-amber-100">
-                              <AlertCircle className="w-3.5 h-3.5" />
-                              <span className="line-clamp-1">⚠ No certif. para tu {selectedVehicle?.model} - Consulta</span>
-                            </div>
-                          )}
-                          {compatibilityStatus === 'none' && (
+                    {/* Collapsible expanded sub-categories lists for FRENOS */}
+                    {isFrenos && frenosExpanded && (
+                      <div className="bg-zinc-50 border-t border-zinc-200 divide-y divide-zinc-150 py-1 font-medium pl-3 text-[10.5px] uppercase tracking-wide">
+                        {subcategoriesFrenos.map(sub => {
+                          const isSubSelected = activeSubcategory === sub;
+                          return (
                             <button
-                              onClick={() => setCustomFilterOpen(true)}
-                              className="w-full text-left text-[10px] hover:text-[#E30613] text-zinc-500 hover:border-[#E30613]/50 font-semibold font-mono flex items-center gap-1.5 bg-zinc-50 px-2.5 py-1.5 rounded-lg border border-zinc-200/80 transition-colors duration-150"
+                              key={sub}
+                              onClick={() => {
+                                setActiveCategory('FRENOS');
+                                setActiveSubcategory(sub);
+                              }}
+                              className={`w-full text-left px-4 py-1.5 transition ${
+                                isSubSelected
+                                  ? 'text-[#E30613] font-black'
+                                  : 'text-zinc-500 hover:text-zinc-900'
+                              }`}
                             >
-                              <Car className="w-3.5 h-3.5 text-[#E30613]" />
-                              <span>¿Le queda a mi camión? Ver aquí</span>
+                              • {sub}
                             </button>
-                          )}
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+            </div>
+
+            {/* INTEGRATING THE RECOMMENDER IN A PROMINENT SIDEBAR CARD */}
+            <div 
+              className="bg-neutral-900 text-white rounded-xl p-4 shadow-md space-y-3 relative overflow-hidden border border-neutral-800"
+              id="sidebar_recommender"
+            >
+              <div className="absolute top-0 right-0 w-16 h-16 bg-[#E30613]/10 rounded-full blur-xl pointer-events-none" />
+              
+              <div className="flex items-center gap-2 border-b border-white/10 pb-2">
+                <span className="text-base select-none">👨‍🔧</span>
+                <div>
+                  <h4 className="font-display font-black text-[10.5px] uppercase tracking-wide text-white leading-none">Asesor de Compatibilidad</h4>
+                  <span className="text-[8.5px] text-[#E30613] font-mono tracking-widest uppercase font-bold">Mostrador Activo IA</span>
+                </div>
+              </div>
+
+              <p className="text-[10px] text-neutral-300 leading-relaxed font-sans font-medium italic">
+                "{recommendationText}"
+              </p>
+
+              {suggestedProduct && (
+                <div className="bg-neutral-950 p-2.5 rounded border border-neutral-800 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <ProductIcon type={suggestedProduct.image} className="w-4 h-4 text-[#E30613] flex-shrink-0" />
+                    <div className="min-w-0">
+                      <h5 className="text-[10px] text-white font-bold leading-tight uppercase truncate">{suggestedProduct.name}</h5>
+                      <span className="text-[9.5px] text-[#E30613] font-mono font-black block">${suggestedProduct.price.toFixed(2)}</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleAddToCart(suggestedProduct, true)}
+                    className="w-full bg-[#E30613] hover:bg-red-700 active:scale-95 transition text-white py-1.5 rounded text-[9.5px] font-sans font-black uppercase tracking-wider text-center block"
+                  >
+                    Añadir Kit Sugerido
+                  </button>
+                </div>
+              )}
+            </div>
+
+          </div>
+
+          {/* RIGHT COLUMN - CATALOG GRID COMPONENT */}
+          <div className="lg:col-span-9 space-y-4" id="catalog_grid">
+            
+            {/* Grid stats and pagination matched exactly with image */}
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
+              <span className="text-[10px] font-mono text-zinc-500 font-bold uppercase">
+                Mostrando 1-{filteredProducts.length} de {filteredProducts.length} productos
+              </span>
+
+              {/* Styled pagination selector */}
+              <div className="flex items-center gap-1 text-[10px] font-bold select-none">
+                <button className="w-5 h-5 rounded-full border border-[#E30613] bg-[#E30613] text-white flex items-center justify-center font-black">1</button>
+                <button className="w-5 h-5 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-650 flex items-center justify-center">2</button>
+                <button className="w-5 h-5 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-650 flex items-center justify-center">3</button>
+                <button className="w-5 h-5 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-650 flex items-center justify-center">▶</button>
+              </div>
+            </div>
+
+            {/* Rendered products grid container */}
+            {filteredProducts.length === 0 ? (
+              <div className="bg-white border border-zinc-200 rounded-xl p-12 text-center text-zinc-500 space-y-4 shadow-sm">
+                <div className="w-12 h-12 rounded-full border border-zinc-200 bg-amber-50 flex items-center justify-center mx-auto text-amber-500">
+                  <AlertCircle className="w-6 h-6" />
+                </div>
+                <h3 className="font-display font-black uppercase text-zinc-900 text-sm">No se encontraron productos</h3>
+                <p className="max-w-md mx-auto text-[10.5px] text-zinc-500 leading-normal">
+                  No se preocupe jefe, nuestro asesor autotécnico en WhatsApp le puede cotizar de inmediato o buscar el repuesto exacto que precise.
+                </p>
+                <button 
+                  onClick={() => {
+                    setChatOpen(true);
+                    handleSendMessage(undefined, `Asesor, ¿tienen repuestos compatibles con la categoría ${activeCategory}?`);
+                  }}
+                  className="bg-zinc-900 text-white hover:bg-[#E30613] font-sans font-bold text-[10px] uppercase tracking-wider py-2 px-4 rounded transition shadow-sm"
+                >
+                  Hablar con Asesor Motored
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <AnimatePresence mode="popLayout">
+                  {filteredProducts.map(prod => {
+                    
+                    // Certified compatibility metrics
+                    let compatibilityStatus: 'none' | 'compatible' | 'incompatible' = 'none';
+                    if (selectedVehicle) {
+                      const vehicleNameComp = `${selectedVehicle.brand} ${selectedVehicle.model}`;
+                      const isCompatible = prod.compatibility.some(c => c.toLowerCase() === vehicleNameComp.toLowerCase());
+                      compatibilityStatus = isCompatible ? 'compatible' : 'incompatible';
+                    }
+
+                    const isInCart = cart.some(item => item.product.id === prod.id);
+                    const originalPrice = prod.price * 1.15; // Mock 15% original crossed out price
+
+                    return (
+                      <motion.div
+                        layout
+                        initial={{ opacity: 0, scale: 0.98 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        key={prod.id}
+                        className="bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-4 flex flex-col justify-between transition-all duration-200 shadow-sm relative group"
+                        id={`prod_card_${prod.id}`}
+                      >
+                        {/* Upper info circular marker icon matching image (i) */}
+                        <div className="absolute top-3 right-3 select-none" title="Ver Detalles Técnicos">
+                          <svg className="w-4 h-4 text-zinc-300 hover:text-[#E30613] transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="16" x2="12" y2="12" />
+                            <line x1="12" y1="8" x2="12.01" y2="8" />
+                          </svg>
                         </div>
 
-                        {/* Buying footer bar */}
-                        <div className="flex items-center justify-between pt-1">
-                          <div>
-                            <span className="text-[9px] uppercase font-mono text-zinc-400 font-bold block">Precio Motored</span>
-                            <span className="font-display font-black text-[#1A1A1A] text-xl">
-                              ${prod.price.toFixed(2)}
+                        {/* Mid Product Illustration box styled professionally */}
+                        <div className="h-32 mb-3 bg-zinc-50 border border-zinc-150 rounded-lg flex items-center justify-center relative overflow-hidden group-hover:bg-zinc-100/65 transition-colors duration-200">
+                          <ProductIcon type={prod.image} className="w-14 h-14 text-zinc-800 transition-transform duration-200 group-hover:scale-105" />
+                        </div>
+
+                        {/* Detail text values */}
+                        <div className="space-y-1 mb-3.5">
+                          <span className="block text-[8px] font-sans font-bold text-zinc-400 uppercase tracking-widest">
+                            Marca - {prod.brand}
+                          </span>
+                          <h3 className="font-sans font-bold text-zinc-950 text-[11px] uppercase tracking-wide leading-tight group-hover:text-[#E30613] transition line-clamp-2 h-8">
+                            {prod.name}
+                          </h3>
+                        </div>
+
+                        {/* Direct compatibility checklist warning inline */}
+                        {compatibilityStatus !== 'none' && (
+                          <div className="mb-2.5">
+                            {compatibilityStatus === 'compatible' ? (
+                              <span className="text-[8.5px] uppercase font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/50 px-2 py-0.5 rounded block text-center truncate">
+                                ✓ Certificado Compatible
+                              </span>
+                            ) : (
+                              <span className="text-[8.5px] uppercase font-bold text-amber-600 bg-amber-50 border border-amber-200/50 px-2 py-0.5 rounded block text-center truncate">
+                                ⚠ Consultar Compatible
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Prices & CTA Add button wrapped matched exactly image */}
+                        <div className="pt-2 border-t border-zinc-100 flex flex-col gap-2.5 mt-auto">
+                          
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-zinc-950 font-sans font-extrabold text-[15px]">
+                                ${prod.price.toFixed(2)}
+                              </span>
+                              <span className="text-zinc-400 text-[10px] line-through font-mono">
+                                ${originalPrice.toFixed(2)}
+                              </span>
+                            </div>
+                            <span className="text-[#E30613] font-bold text-[9px] bg-red-50 border border-red-100 px-1 rounded">
+                              15% OFF
                             </span>
                           </div>
 
+                          {/* Jet Black styled add CTA matching exactly with centered cart icon */}
                           <button
                             onClick={() => handleAddToCart(prod)}
-                            className={`active:scale-95 transition-all px-4 py-2 rounded-lg font-display text-xs font-bold uppercase flex items-center gap-1.5 border-none shadow-sm ${
+                            className={`w-full active:scale-95 transition-all py-2 rounded-lg text-[10px] font-sans font-extrabold uppercase tracking-widest flex items-center justify-center gap-1.5 shadow-sm border ${
                               isInCart 
-                                ? 'bg-zinc-100 text-zinc-950 hover:bg-[#E30613] hover:text-white' 
-                                : 'bg-[#1A1A1A] text-white hover:bg-[#E30613]'
+                                ? 'bg-zinc-100 text-[#E30613] hover:bg-[#E30613] hover:text-white border-zinc-200' 
+                                : 'bg-[#1A1A1A] hover:bg-[#E30613] text-white border-transparent'
                             }`}
-                            id={`add_btn_${prod.id}`}
                           >
-                            {isInCart ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Plus className="w-3.5 h-3.5" />}
-                            {isInCart ? 'Añadido' : 'Agregar'}
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            {isInCart ? 'Añadido' : 'Añadir al carrito'}
                           </button>
+
                         </div>
 
-                      </div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+            )}
 
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
-          )}
+          </div>
+
         </section>
 
-        {/* DETAILED INFORMATION BOXES FOR CUSTOMER TRUST AND RETENTION */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 text-xs" id="trust-nodes">
-          <div className="bg-white border border-zinc-100 p-5 rounded-2xl flex items-start gap-4 shadow-sm hover:shadow-md transition">
-            <div className="p-2.5 rounded-xl bg-zinc-50 text-[#E30613] border border-zinc-200/50">
-              <Truck className="w-5 h-5" />
+        {/* BOTTOM DOUBLE FEATURED ROWS ACCORDING COMPATIBILITY FROM IMAGE (PROMOCIONES COMPACT GRIDS) */}
+        <section className="space-y-8 pt-8 border-t border-zinc-200" id="secondary_double_grids">
+          
+          {/* Row A: Promociones */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-1.5 select-none">
+              <span className="text-sm font-sans font-black uppercase text-zinc-900 tracking-wider flex items-center gap-2">
+                <span className="text-base">🏷</span>
+                PROMOCIONES DE LA SEMANA
+              </span>
+              <button 
+                onClick={() => { setActiveCategory('Todos'); }}
+                className="text-[10px] text-zinc-500 hover:text-[#E30613] font-sans font-bold hover:underline transition"
+              >
+                Ver todas las promociones ↗
+              </button>
             </div>
-            <div className="space-y-1">
-              <h4 className="font-display font-bold text-[#1A1A1A] text-sm">Moto Envíos Express SV</h4>
-              <p className="text-zinc-500 leading-relaxed">Entregamos de inmediato en todo San Salvador, Santa Ana, San Miguel y La Libertad. Cobramos contra entrega.</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+              {PRODUCTS_DATABASE.slice(1, 5).map(prod => (
+                <div 
+                  key={`promo_row_${prod.id}`}
+                  onClick={() => handleAddToCart(prod)}
+                  className="bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-3.5 text-center flex flex-col justify-between cursor-pointer group shadow-sm transition"
+                >
+                  <div className="h-28 mb-2.5 bg-zinc-50 rounded flex items-center justify-center">
+                    <ProductIcon type={prod.image} className="w-10 h-10 text-zinc-700 transition group-hover:scale-105" />
+                  </div>
+                  <div className="space-y-1 text-left min-w-0">
+                    <span className="block text-[8px] text-zinc-400 font-bold">Marca - {prod.brand}</span>
+                    <h4 className="text-[10.5px] font-sans font-black text-zinc-950 uppercase truncate leading-tight">{prod.name}</h4>
+                    <div className="flex items-center justify-between font-mono mt-1">
+                      <span className="text-[#E30613] text-[12px] font-black">${prod.price.toFixed(2)}</span>
+                      <span className="bg-[#E30613] text-white text-[7px] font-bold px-1 rounded-sm">15% OFF</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="bg-white border border-zinc-100 p-5 rounded-2xl flex items-start gap-4 shadow-sm hover:shadow-md transition">
-            <div className="p-2.5 rounded-xl bg-zinc-50 text-[#E30613] border border-zinc-200/50">
-              <Check className="w-5 h-5" />
+
+          {/* Row B: Promociones Especiales */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-1.5 select-none">
+              <span className="text-sm font-sans font-black uppercase text-zinc-900 tracking-wider flex items-center gap-2">
+                <span className="text-base">⭐</span>
+                PROMOCIONES ESPECIALES DE ALTO TONELAJE
+              </span>
+              <button 
+                onClick={() => { setActiveCategory('PROMOCIONES ESPECIALES'); }}
+                className="text-[10px] text-zinc-500 hover:text-[#E30613] font-sans font-bold hover:underline transition"
+              >
+                Ver todas las promociones especiales ↗
+              </button>
             </div>
-            <div className="space-y-1">
-              <h4 className="font-display font-bold text-[#1A1A1A] text-sm">Mostrador Diésel Certificado</h4>
-              <p className="text-zinc-500 leading-relaxed">Disponemos del inventario más completo de repuestos de alto tonelaje para transporte pesado regular.</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+              {PRODUCTS_DATABASE.slice(2, 6).map(prod => (
+                <div 
+                  key={`promo_especial_row_${prod.id}`}
+                  onClick={() => handleAddToCart(prod)}
+                  className="bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-3.5 text-center flex flex-col justify-between cursor-pointer group shadow-sm transition"
+                >
+                  <div className="h-28 mb-2.5 bg-zinc-50 rounded flex items-center justify-center">
+                    <ProductIcon type={prod.image} className="w-10 h-10 text-zinc-700 transition group-hover:scale-105" />
+                  </div>
+                  <div className="space-y-1 text-left min-w-0">
+                    <span className="block text-[8px] text-zinc-400 font-bold">Marca - {prod.brand}</span>
+                    <h4 className="text-[10.5px] font-sans font-black text-zinc-950 uppercase truncate leading-tight">{prod.name}</h4>
+                    <div className="flex items-center justify-between font-mono mt-1">
+                      <span className="text-[#E30613] text-[12px] font-black">${prod.price.toFixed(2)}</span>
+                      <span className="bg-[#1A1A1A] text-white text-[7px] font-bold px-1 rounded-sm">COMPATIBLE</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="bg-white border border-zinc-100 p-5 rounded-2xl flex items-start gap-4 shadow-sm hover:shadow-md transition">
-            <div className="p-2.5 rounded-xl bg-zinc-50 text-[#E30613] border border-zinc-200/50">
-              <MessageSquare className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <h4 className="font-display font-bold text-[#1A1A1A] text-sm">Mostrador Premium de Consulta</h4>
-              <p className="text-zinc-500 leading-relaxed">Nuestro Asesor Motored tiene comunicación directa con importadoras de repuestos originales de primera calidad.</p>
+
+        </section>
+
+        {/* VALUE PROPOSITION SECTIONS - ¿POR QUÉ ELEGIR MOTORED? MATCHED EXACTLY */}
+        <section 
+          className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center bg-white border border-zinc-200 rounded-2xl p-6 md:p-8 mt-6 shadow-sm"
+          id="value_proposition_segment"
+        >
+          {/* Mechanic holding laptop container left aspect column */}
+          <div className="md:col-span-5 relative rounded-xl overflow-hidden shadow-inner h-64 bg-zinc-100 border border-zinc-150">
+            {/* Background image illustration represented beautifully */}
+            <div className="absolute inset-0 bg-cover bg-center mix-blend-multiply opacity-85" style={{ backgroundImage: `url('/src/assets/images/motored_hero_banner_1780084257248.png')` }} />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-zinc-950/20 to-transparent flex flex-col justify-end p-4">
+              <span className="bg-[#E30613] text-white font-mono text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded w-fit mb-1 shadow">DISTRIBUIDORA CERTIFICADA</span>
+              <p className="text-white font-display font-black text-sm uppercase leading-tight italic">Servicios Pesados Directos El Salvador</p>
             </div>
           </div>
+
+          {/* Texts and badge stats description right column */}
+          <div className="md:col-span-7 space-y-4">
+            
+            <span className="inline-block bg-[#E30613] text-white text-[9.5px] font-sans font-black px-3 py-1 rounded">
+              ¿Por qué elegir Motored?
+            </span>
+
+            <h2 className="font-display font-black italic text-2xl sm:text-3.5xl text-zinc-900 uppercase tracking-tighter leading-none">
+              LÍDERES EN REPUESTOS PARA<br />
+              VEHÍCULOS <span className="text-[#E30613]">PESADOS</span>
+            </h2>
+
+            <p className="text-zinc-650 text-xs sm:text-sm font-sans leading-relaxed tracking-wide">
+              En Motored encontrará siempre la mejor combinación de calidad y precio en llantas, aceites, partes automotrices y servicio de taller — todo lo que su vehículo pesado necesita en un solo lugar. Visítenos en nuestras salas de venta o haga su pedido en línea con entrega directa a su taller.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
+              <div className="flex items-center gap-3 bg-zinc-50 border border-zinc-200 p-3.5 rounded-xl">
+                <span className="text-2xl sm:text-3xl font-display font-black text-[#E30613]">+40</span>
+                <p className="text-[10px] text-zinc-600 font-bold leading-tight uppercase font-mono">
+                  Respaldando flotas y transportistas en El Salvador
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 bg-zinc-50 border border-zinc-200 p-3.5 rounded-xl">
+                <span className="text-2xl sm:text-3xl font-display font-black text-[#E30613]">13</span>
+                <p className="text-[10px] text-zinc-600 font-bold leading-tight uppercase font-mono">
+                  Presencia en todo el país con nuestras sucursales
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+        {/* ¿NECESITAS AYUDA? FLOATING BANNER ROW WITH SPEECH GRAPHICS MATCHED EXACTLY */}
+        <section 
+          className="bg-white border-2 border-zinc-200 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm relative overflow-hidden"
+          id="needs_help_red_banner"
+        >
+          {/* Grid visual accents */}
+          <div className="absolute right-0 top-0 w-32 h-32 bg-red-600/5 rounded-full blur-2xl pointer-events-none" />
+
+          {/* Left Text group */}
+          <div className="space-y-1 flex-grow">
+            <h3 className="font-display font-black italic text-xl uppercase tracking-tight text-zinc-900">
+              ¿NECESITAS AYUDA?
+            </h3>
+            <p className="text-zinc-500 font-sans text-xs max-w-xl leading-relaxed">
+              Nuestro equipo de servicio al cliente está listo para ayudarle a encontrar el repuesto correcto para su vehículo. Escríbanos y le responderemos a la brevedad.
+            </p>
+            <div className="pt-2">
+              <button 
+                onClick={() => {
+                  window.open("https://wa.me/50370000000?text=Hola%20Motored,%20necesito%20ayuda%20para%20encontrar%20un%20repuesto", "_blank");
+                }}
+                className="inline-flex items-center gap-2 bg-[#1A1A1A] hover:bg-neutral-800 text-white rounded-lg px-4 py-2 text-xs font-bold leading-none shadow-sm cursor-pointer transition uppercase select-none"
+              >
+                <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
+                Contactar por WhatsApp
+              </button>
+            </div>
+          </div>
+
+          {/* Right Red Speech Bubble graphic matching exactly with dots */}
+          <div className="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center bg-red-50 rounded-full border border-red-100 flex-shrink-0 animate-pulse relative">
+            <svg className="w-12 h-12 sm:w-14 sm:h-14 text-[#E30613]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span className="w-3 h-3 rounded-full bg-[#E30613] absolute top-2 right-2 border-2 border-white" />
+          </div>
+
         </section>
 
       </main>
 
-      {/* FOOTER COOPERATIVE LOGS */}
-      <footer className="bg-white border-t border-zinc-200 py-8 text-center text-xs text-zinc-500 space-y-2 mt-12 shadow-inner">
-        <p>© 2026 Motored El Salvador. Todos los derechos reservados. San Salvador, El Salvador, C.A.</p>
-        <p className="font-mono text-[9px] text-[#E30613]/85 uppercase font-black tracking-wider">Powered by Smart Core AI Mostrador Server System | UTF-8 Latency Secure</p>
+      {/* LOWER FOOTER DETAILS MULTI-COLUMN DESIGN MATCHED EXACTLY */}
+      <footer className="bg-zinc-950 text-white border-t border-zinc-805" id="complete_custom_footer">
+        
+        {/* Large Motored Ribbon band */}
+        <div className="bg-[#E30613] py-4 shadow-inner">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="font-display font-black text-2xl italic tracking-tighter text-white">MOTORED</span>
+              <div className="bg-white/10 w-6 h-6 rounded flex items-center justify-center text-[11px] font-bold font-mono">f</div>
+            </div>
+            <span className="text-[9.5px] uppercase font-mono tracking-widest font-black text-red-100 bg-red-950/45 px-3 py-1 rounded border border-red-500/20 leading-none">
+              UNA EMPRESA FERREYCORP
+            </span>
+          </div>
+        </div>
+
+        {/* 4 columns layout links */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-neutral-400 font-sans text-xs">
+          
+          <div className="space-y-3">
+            <h4 className="font-bold text-white uppercase text-[11px] tracking-widest border-b border-zinc-800 pb-1.5 font-display select-none">Dirección</h4>
+            <ul className="space-y-2 font-medium">
+              <li>• Motored Soyapango</li>
+              <li>• Motored 29 calle</li>
+              <li>• Motored Terminal</li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="font-bold text-white uppercase text-[11px] tracking-widest border-b border-zinc-800 pb-1.5 font-display select-none">Enlaces</h4>
+            <ul className="space-y-2 font-medium">
+              <li><button onClick={() => { setActiveCategory('Todos'); }} className="hover:text-white transition">Productos</button></li>
+              <li><button onClick={() => setChatOpen(true)} className="hover:text-white transition">Historial</button></li>
+              <li><button onClick={() => setChatOpen(true)} className="hover:text-white transition">Mis datos</button></li>
+              <li><button onClick={() => setChatOpen(true)} className="hover:text-white transition">Est. Cuenta</button></li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="font-bold text-white uppercase text-[11px] tracking-widest border-b border-zinc-800 pb-1.5 font-display select-none">Horario</h4>
+            <ul className="space-y-2 font-medium">
+              <li>• Lunes a viernes: 00 am a 00pm</li>
+              <li>• Sábado: 00 am a 00 pm</li>
+              <li>• Domingo: 00 am a 00 pm</li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="font-bold text-white uppercase text-[11px] tracking-widest border-b border-zinc-800 pb-1.5 font-display select-none">Contacto</h4>
+            <ul className="space-y-2 font-medium font-mono">
+              <li>Número de teléfono: <span className="text-white font-bold">0000 - 0000</span></li>
+              <li>Correo electrónico: <span className="text-white hover:underline cursor-pointer">contacto@motored.com</span></li>
+            </ul>
+          </div>
+
+        </div>
+
+        {/* Lower copyright brand logs */}
+        <div className="border-t border-zinc-900 py-6 text-center text-xs text-zinc-500 space-y-2 bg-[#0E0E0E]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-stone-500">
+            <p>© 2026 MOTORED. Todos los derechos reservados. - Powered by CatMedia</p>
+            {/* Social icons */}
+            <div className="flex gap-4 text-sm">
+              <span className="hover:text-white cursor-pointer transition">Instagram</span>
+              <span className="hover:text-white cursor-pointer transition">Facebook</span>
+              <span className="hover:text-white cursor-pointer transition">LinkedIn</span>
+            </div>
+          </div>
+        </div>
+
       </footer>
 
       {/* SHOPPING CART OVERLAY PANEL (SIDE-DRAWER WITH LA VENTA ACTIVA DE LA IA) */}
@@ -891,18 +1329,18 @@ export default function App() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: 'tween', duration: 0.3 }}
-              className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white border-l border-zinc-250 shadow-2xl z-50 flex flex-col justify-between text-[#1A1A1A]"
+              className="fixed right-0 top-0 bottom-0 w-[90vw] sm:w-[440px] max-w-full bg-white border-l border-zinc-250 shadow-2xl z-50 flex flex-col justify-between text-[#1A1A1A]"
               id="shopping_cart_drawer"
             >
               
               {/* Cart Drawer Header */}
-              <div className="p-5 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between h-20">
+              <div className="p-4 sm:p-5 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between h-16 sm:h-20">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded bg-[#E30613] flex items-center justify-center text-white">
                     <ShoppingCart className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="font-display font-black text-zinc-900 text-sm uppercase tracking-wide">Mi Carrito de Compras</h2>
+                    <h2 className="font-display font-black text-zinc-900 text-xs sm:text-sm uppercase tracking-wide">Mi Carrito de Compras</h2>
                     <span className="block text-[8px] text-[#E30613] uppercase tracking-widest font-mono font-black mt-0.5">
                       MOTORED MOSTRADOR ACTIVO
                     </span>
@@ -910,15 +1348,101 @@ export default function App() {
                 </div>
                 <button
                   onClick={closeCartWithSafetyFilter}
-                  className="p-1.5 px-3 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-650 hover:text-zinc-900 transition text-[10px] font-mono uppercase font-bold border border-zinc-200 shadow-sm"
+                  className="p-1 px-2.5 sm:p-1.5 sm:px-3 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-650 hover:text-zinc-900 transition text-[9px] sm:text-[10px] font-mono uppercase font-bold border border-zinc-200 shadow-sm"
                 >
                   Cerrar [Esc]
                 </button>
               </div>
 
               {/* Cart Drawer Content (Scrollable) */}
-              <div className="flex-grow overflow-y-auto p-4 space-y-6">
+              <div className="flex-grow overflow-y-auto p-3 sm:p-4 space-y-4 sm:space-y-6">
                 
+                {/* THE REVOLUTIONARY ACTIVE IA SELLING COMPONENT (CROSS-SELLING CORE UNIQUE ADVANTAGE) */}
+                <div 
+                  className="bg-[#FDE7E8] border-l-4 border-[#E30613] rounded-r-xl p-3 sm:p-4 relative overflow-hidden flex flex-col gap-2.5 sm:gap-3.5 shadow-sm"
+                  id="ia_cross_selling_desk"
+                >
+                  {/* Neon pulsing glow */}
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-[#E30613]/5 rounded-full blur-xl" />
+                  
+                  {/* Title Bar */}
+                  <div className="flex items-center justify-between border-b border-[#E30613]/10 pb-2">
+                    <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-[#E30613] tracking-wider">
+                      <Sparkles className="w-4 h-4 text-[#E30613] animate-pulse" />
+                      <span>ASESOR AUTOTÉCNICO MOTORED IA</span>
+                    </div>
+                    <span className="text-[8px] bg-red-650/10 border border-[#E30613]/25 text-[#E30613] uppercase tracking-widest font-mono font-black px-2 py-0.5 rounded-sm">
+                      Recomendación Activa
+                    </span>
+                  </div>
+
+                  {/* Character speech flow and analysis loading */}
+                  <div className="flex gap-2.5 sm:gap-3">
+                    
+                    {/* Retro Asesor Motored Avatar */}
+                    <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 border-[#E30613] bg-white flex-shrink-0 flex items-center justify-center relative shadow-sm text-lg sm:text-xl">
+                      👨‍🔧
+                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 border border-white rounded-full" />
+                    </div>
+
+                    <div className="bg-white/80 backdrop-blur-sm p-2.5 sm:p-3 rounded-lg border border-[#E30613]/15 text-[11px] sm:text-xs text-zinc-800 leading-relaxed relative flex-grow font-semibold font-sans">
+                      <div className="absolute top-3 -left-1.5 w-3 h-3 bg-white/80 border-l border-b border-[#E30613]/15 rotate-45" />
+                      
+                      {aiLoading ? (
+                        <div className="flex flex-col gap-1.5 py-0.5 select-none animate-pulse">
+                          <p className="font-mono text-[8.5px] sm:text-[9px] text-[#E30613] uppercase tracking-wider font-extrabold">
+                            ⚙ Asesor Motored revisando estantes de compatibilidad...
+                          </p>
+                          <div className="flex items-center gap-1">
+                            <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 bg-[#E30613] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                            <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 bg-[#E30613] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                            <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 bg-[#E30613] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="leading-tight sm:leading-relaxed">{recommendationText}</p>
+                      )}
+                    </div>
+
+                  </div>
+
+                  {/* 1-Click Fast Recommendation Suggestion Block */}
+                  {suggestedProduct && !aiLoading && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-white border border-[#E30613]/25 p-2.5 sm:p-3 rounded-xl flex items-center justify-between gap-3 group/item shadow-sm animate-fade-in"
+                      id="upsell_item_badge"
+                    >
+                      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-zinc-50 border border-zinc-200/60 flex items-center justify-center flex-shrink-0 shadow-inner">
+                          <ProductIcon type={suggestedProduct.image} className="w-5 h-5 sm:w-6 sm:h-6 text-[#E30613]" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[7.5px] uppercase font-mono tracking-widest font-black text-emerald-600 flex items-center gap-1 bg-emerald-50 px-1.5 py-0.5 rounded-sm w-fit leading-none">
+                            <Check className="w-2.5 h-2.5 text-emerald-600" />
+                            <span>Compatibilidad Certificada</span>
+                          </div>
+                          <h4 className="font-display font-black text-zinc-900 text-[11px] sm:text-xs leading-snug group-hover/item:text-[#E30613] transition mt-0.5 truncate uppercase">
+                            {suggestedProduct.name}
+                          </h4>
+                          <span className="text-[10px] sm:text-xs font-black text-zinc-500 font-mono mt-0.5 block leading-none">
+                            +${suggestedProduct.price.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => handleAddToCart(suggestedProduct, true)}
+                        className="bg-[#E30613] hover:bg-red-700 active:scale-95 transition text-white px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg font-display font-black text-[9px] sm:text-[10px] uppercase tracking-wider flex-shrink-0 shadow-md shadow-[#E30613]/20"
+                      >
+                        Llevar Kit
+                      </button>
+                    </motion.div>
+                  )}
+
+                </div>
+
                 {/* Product List Rows inside Cart */}
                 <div className="space-y-3">
                   <span className="block text-xs uppercase tracking-wider text-zinc-400 font-bold font-mono">
@@ -937,24 +1461,24 @@ export default function App() {
                       </button>
                     </div>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {cart.map(item => (
                         <div 
                           key={item.product.id}
-                          className="bg-white border border-zinc-200 p-3 rounded-xl flex gap-3.5 justify-between items-center shadow-sm"
+                          className="bg-white border border-zinc-200 p-2.5 sm:p-3 rounded-xl flex gap-3 justify-between items-center shadow-sm"
                         >
-                          <div className="flex gap-2.5 items-center">
-                            <div className="w-11 h-11 rounded-lg bg-zinc-50 flex items-center justify-center border border-zinc-200/80 flex-shrink-0 shadow-inner">
-                              <ProductIcon type={item.product.image} className="w-6 h-6 text-[#E30613]" />
+                          <div className="flex gap-2 sm:gap-2.5 items-center min-w-0">
+                            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg bg-zinc-50 flex items-center justify-center border border-zinc-200/80 flex-shrink-0 shadow-inner">
+                              <ProductIcon type={item.product.image} className="w-5 h-5 sm:w-6 sm:h-6 text-[#E30613]" />
                             </div>
-                            <div>
-                              <h4 className="font-display font-bold text-zinc-900 text-xs leading-snug line-clamp-1">
+                            <div className="min-w-0">
+                              <h4 className="font-display font-bold text-zinc-900 text-xs leading-snug truncate">
                                 {item.product.name}
                               </h4>
-                              <span className="block text-[9px] font-mono text-zinc-400 uppercase font-bold">
+                              <span className="block text-[8.5px] sm:text-[9px] font-mono text-zinc-400 uppercase font-bold leading-none mt-0.5">
                                 SKU: {item.product.sku}
                               </span>
-                              <span className="text-xs font-black text-[#E30613] font-mono mt-0.5 block">
+                              <span className="text-xs font-black text-[#E30613] font-mono mt-0.5 block leading-none">
                                 ${item.product.price.toFixed(2)}
                               </span>
                             </div>
@@ -962,27 +1486,27 @@ export default function App() {
 
                           <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                             {/* Quantity buttons modifiers */}
-                            <div className="flex items-center gap-1.5 bg-zinc-50 border border-zinc-200 p-0.5 rounded-lg">
+                            <div className="flex items-center gap-1 bg-zinc-50 border border-zinc-200 p-0.5 rounded-lg">
                               <button 
                                 onClick={() => updateCartItemQuantity(item.product.id, -1)}
-                                className="p-1 rounded bg-white hover:bg-zinc-100 text-zinc-550 border border-zinc-200/60 shadow-sm"
+                                className="p-0.5 rounded bg-white hover:bg-zinc-100 text-zinc-550 border border-zinc-200/60 shadow-sm"
                               >
-                                <Minus className="w-3 h-3" />
+                                <Minus className="w-2.5 h-2.5" />
                               </button>
-                              <span className="text-xs font-mono font-bold w-4 text-center text-zinc-800">{item.quantity}</span>
+                              <span className="text-[11px] sm:text-xs font-mono font-bold w-4 text-center text-zinc-800">{item.quantity}</span>
                               <button 
                                 onClick={() => updateCartItemQuantity(item.product.id, 1)}
-                                className="p-1 rounded bg-white hover:bg-zinc-100 text-zinc-550 border border-zinc-200/60 shadow-sm"
+                                className="p-0.5 rounded bg-white hover:bg-zinc-100 text-zinc-550 border border-zinc-200/60 shadow-sm"
                               >
-                                <Plus className="w-3 h-3" />
+                                <Plus className="w-2.5 h-2.5" />
                               </button>
                             </div>
                             
                             <button
                               onClick={() => handleRemoveItem(item.product.id)}
-                              className="text-[10px] text-zinc-450 hover:text-[#E30613] transition font-bold uppercase font-mono flex items-center gap-0.5"
+                              className="text-[9.5px] text-zinc-450 hover:text-[#E30613] transition font-bold uppercase font-mono flex items-center gap-0.5 leading-none"
                             >
-                              <Trash2 className="w-3 h-3" />
+                              <Trash2 className="w-2.5 h-2.5" />
                               Quitar
                             </button>
                           </div>
@@ -992,120 +1516,43 @@ export default function App() {
                   )}
                 </div>
 
-                {/* THE REVOLUTIONARY ACTIVE IA SELLING COMPONENT (CROSS-SELLING CORE UNIQUE ADVANTAGE) */}
-                <div 
-                  className="bg-[#FDE7E8] border-l-4 border-[#E30613] rounded-r-xl p-4 relative overflow-hidden flex flex-col gap-3.5 shadow-sm"
-                  id="ia_cross_selling_desk"
-                >
-                  {/* Neon pulsing glow */}
-                  <div className="absolute top-0 right-0 w-20 h-20 bg-[#E30613]/5 rounded-full blur-xl" />
-                  
-                  {/* Title Bar */}
-                  <div className="flex items-center justify-between border-b border-[#E30613]/10 pb-2">
-                    <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-[#E30613] tracking-wider">
-                      <Sparkles className="w-4 h-4 text-[#E30613] animate-pulse" />
-                      <span>ASESOR AUTOTÉCNICO MOTORED IA</span>
-                    </div>
-                    <span className="text-[8px] bg-red-650/10 border border-[#E30613]/25 text-[#E30613] uppercase tracking-widest font-mono font-black px-2 py-0.5 rounded-sm">
-                      Recomendación Activa
-                    </span>
-                  </div>
-
-                  {/* Character speech flow and analysis loading */}
-                  <div className="flex gap-3">
-                    
-                    {/* Retro Asesor Motored Avatar */}
-                    <div className="w-11 h-11 rounded-full border-2 border-[#E30613] bg-white flex-shrink-0 flex items-center justify-center relative shadow-sm">
-                      <span className="text-xl">👨‍🔧</span>
-                      <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border border-white rounded-full" />
-                    </div>
-
-                    <div className="bg-white/80 backdrop-blur-sm p-3 rounded-lg border border-[#E30613]/15 text-xs text-zinc-800 leading-relaxed relative flex-grow font-semibold">
-                      <div className="absolute top-3 -left-1.5 w-3 h-3 bg-white/80 border-l border-b border-[#E30613]/15 rotate-45" />
-                      
-                      {aiLoading ? (
-                        <div className="flex flex-col gap-2 py-1 select-none">
-                          <p className="font-mono text-[9px] text-[#E30613] animate-pulse uppercase tracking-wider font-extrabold">
-                            ⚙ Asesor Motored revisando estantes de compatibilidad...
-                          </p>
-                          <div className="flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 bg-[#E30613] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                            <span className="w-1.5 h-1.5 bg-[#E30613] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                            <span className="w-1.5 h-1.5 bg-[#E30613] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                          </div>
-                        </div>
-                      ) : (
-                        <p>{recommendationText}</p>
-                      )}
-                    </div>
-
-                  </div>
-
-                  {/* 1-Click Fast Recommendation Suggestion Block */}
-                  {suggestedProduct && !aiLoading && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="bg-white border border-[#E30613]/25 p-3 rounded-xl flex items-center justify-between gap-3 group/item shadow-sm"
-                      id="upsell_item_badge"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200/60 flex items-center justify-center flex-shrink-0 shadow-inner">
-                          <ProductIcon type={suggestedProduct.image} className="w-6 h-6 text-[#E30613]" />
-                        </div>
-                        <div>
-                          <div className="text-[8px] uppercase font-mono tracking-widest font-black text-emerald-600 flex items-center gap-1 bg-emerald-50 px-1.5 py-0.5 rounded-sm w-fit">
-                            <Check className="w-3 h-3 text-emerald-600" />
-                            <span>Compatibilidad Certificada</span>
-                          </div>
-                          <h4 className="font-display font-black text-zinc-900 text-xs leading-snug group-hover/item:text-[#E30613] transition mt-1">
-                            {suggestedProduct.name}
-                          </h4>
-                          <span className="text-xs font-black text-zinc-500 font-mono mt-0.5 block">
-                            +${suggestedProduct.price.toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => handleAddToCart(suggestedProduct, true)}
-                        className="bg-[#E30613] hover:bg-red-700 active:scale-95 transition text-white px-3.5 py-2 rounded-lg font-display font-black text-[10px] uppercase tracking-wider flex-shrink-0 shadow-md shadow-[#E30613]/20"
-                      >
-                        Llevar Kit
-                      </button>
-                    </motion.div>
-                  )}
-
-                </div>
-
               </div>
 
               {/* Shopping Cart Summary and checkout actions */}
-              <div className="p-5 bg-zinc-50 border-t border-zinc-200 space-y-4">
+              <div className="p-3 sm:p-4 bg-zinc-50 border-t border-zinc-200 space-y-2.5 shadow-inner">
                 
-                <div className="space-y-2 text-xs text-zinc-500 font-mono font-bold">
-                  <div className="flex justify-between">
-                    <span>Subtotal de piezas en mostrador:</span>
-                    <span className="text-zinc-900 text-sm font-black">${calculateSubtotal().toFixed(2)}</span>
+                {/* Ultra-compact Premium Receipt */}
+                <div className="bg-[#1A1A1A] text-white rounded-xl p-3 flex items-center justify-between shadow-md relative overflow-hidden" id="compact_receipt">
+                  <div className="absolute right-0 top-0 w-16 h-16 bg-[#E30613]/15 rounded-full blur-xl pointer-events-none" />
+                  
+                  <div className="space-y-0.5">
+                    <span className="block text-[8px] uppercase tracking-widest text-zinc-400 font-black font-mono">Resumen de Cuenta</span>
+                    <div className="flex items-center gap-1.5 text-zinc-300 font-semibold text-[10.5px]">
+                      <span>Subtotal: <span className="text-white font-bold font-mono">${calculateSubtotal().toFixed(2)}</span></span>
+                      <span className="text-zinc-605">•</span>
+                      <span className="text-emerald-400 font-mono text-[9px] uppercase font-bold bg-emerald-950/40 px-1 py-0.5 rounded border border-emerald-500/10">
+                        Envío Gratis
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Costo de Moto-envío:</span>
-                    <span className="text-emerald-600 font-black uppercase">PAGAS AL RECIBIR</span>
-                  </div>
-                  <div className="flex justify-between border-t border-zinc-200 pt-2 text-[#1A1A1A]">
-                    <span className="font-display font-black uppercase text-xs">Gran Total Estimado:</span>
-                    <span className="text-[#E30613] text-xl font-black">${calculateSubtotal().toFixed(2)}</span>
+                  <div className="text-right flex-shrink-0">
+                    <span className="block text-[8px] uppercase tracking-wider text-zinc-400 font-mono font-black">Total Neto</span>
+                    <span className="text-[#FA3E4B] text-base sm:text-lg font-black font-mono leading-none block">${calculateSubtotal().toFixed(2)}</span>
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-1">
+                {/* Highly interactive micro-buttons grid side-by-side */}
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     disabled={cart.length === 0}
                     onClick={handleCheckoutWhatsApp}
-                    className="w-full bg-[#E30613] hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition text-white py-4 rounded-xl font-display font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 border-b-2 border-red-900 shadow-lg shadow-[#E30613]/20"
+                    className="bg-[#E30613] hover:bg-[#c20510] disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition text-white py-2 px-2.5 rounded-lg flex flex-col items-center justify-center gap-0.5 shadow-md shadow-[#E30613]/15 border-b-2 border-red-900 group/wa"
                   >
-                    <PhoneCall className="w-4 h-4" />
-                    Enviar Pedido por WhatsApp S.V.
+                    <div className="flex items-center gap-1 justify-center">
+                      <PhoneCall className="w-3.5 h-3.5 group-hover/wa:scale-110 transition" />
+                      <span className="font-display font-black text-[10px] uppercase tracking-wide">Vía WhatsApp</span>
+                    </div>
+                    <span className="text-[7.5px] font-mono text-red-200 font-bold uppercase">Envío a Domicilio</span>
                   </button>
 
                   <button
@@ -1114,20 +1561,22 @@ export default function App() {
                       setPedidosYaOpen(true);
                       setCartOpen(false); // Close sidebar drawer so checkout is fully accessible on all devices
                     }}
-                    className="w-full bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition text-white py-4 rounded-xl font-display font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 border-b-2 border-zinc-700 shadow-lg"
+                    className="bg-zinc-950 hover:bg-zinc-850 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition text-white py-2 px-2.5 rounded-lg flex flex-col items-center justify-center gap-0.5 shadow-md border-b-2 border-zinc-800 group/card"
                     id="pedidos_ya_button"
                   >
-                    <span className="text-sm">🛵</span>
-                    Pagar Tarjeta / Retiro de Local
-                    <span className="text-[9px] bg-[#E30052]/20 text-[#E30052] font-black border border-[#E30052]/30 px-1 py-0.5 rounded ml-1 animate-pulse">
-                      ¡YA!
+                    <div className="flex items-center gap-1 justify-center">
+                      <span className="text-xs group-hover/card:-translate-y-0.5 transition">🛵</span>
+                      <span className="font-display font-black text-[10px] uppercase tracking-wide">Pagar Tarjeta</span>
+                    </div>
+                    <span className="text-[7.5px] font-mono text-[#E30052] font-black uppercase flex items-center gap-0.5">
+                      Retiro Local / ¡YA!
                     </span>
                   </button>
-
-                  <p className="text-[10px] text-center text-zinc-400 font-bold font-mono uppercase tracking-wider leading-snug">
-                    🇸🇻 Tu pedido se enviará al WhatsApp de Motored para que un motorista despachador se contacte contigo o pagá con tarjeta/retiro. ¡Salú!
-                  </p>
                 </div>
+
+                <p className="text-[8.5px] text-center text-zinc-400 font-bold font-mono uppercase tracking-wider leading-snug">
+                  🇸🇻 Pedido enviado directo a WhatsApp o pagá con Tarjeta. ¡Salú!
+                </p>
 
               </div>
 
